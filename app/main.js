@@ -77,6 +77,9 @@ const demoMode = (() => {
 })();
 const demo = !!demoMode;
 let started = false;
+// Not signed in: the page shows the dashboard with sample data instead of a
+// login page. Nobody's real data is loaded until they sign in.
+let guest = false;
 
 function route() {
   const raw = location.hash.replace(/^#\/?/, "");
@@ -649,8 +652,9 @@ async function boot() {
     showToast("Couldn't reach the database library. Check your connection and reload.", "error");
     return;
   }
+  const session = await store.auth.session();
   // Previews keep the original password screen and its Log out button.
-  if (store.mode === "supabase") {
+  if (session && store.mode === "supabase") {
     document.getElementById("logout-btn").hidden = false;
     document.getElementById("logout-btn").addEventListener("click", async () => {
       await store.auth.signOut();
@@ -658,7 +662,6 @@ async function boot() {
       location.reload();
     });
   }
-  const session = await store.auth.session();
   // The page stays hidden (with a loading spinner) until start() has loaded
   // the data and drawn the app, so the original dashboard underneath never
   // flashes on refresh. Signing in shows its own screen.
@@ -667,13 +670,32 @@ async function boot() {
     store.auth.onChange((s, event) => {
       // A password-reset link signs you in first; ask for the new password.
       if (event === "PASSWORD_RECOVERY") { recovering = true; showAuth(store, { mode: "update" }); return; }
-      if (event === "USER_UPDATED" && recovering) { recovering = false; start(store); return; }
+      if (event === "USER_UPDATED" && recovering) { recovering = false; if (guest) location.reload(); else start(store); return; }
+      // A visitor who signs in: reload, so the sample data is gone before theirs loads.
+      if (guest) { if (s && !recovering) location.reload(); return; }
       if (s && !started && !recovering) start(store);
       if (!s && started) location.reload();
     });
   }
   if (session) start(store);
-  else { document.documentElement.classList.remove("app-booting"); showAuth(store); }
+  else {
+    guest = true;
+    await start(createMemoryStore(demoSeed()));
+    addGuestBar(store);
+  }
+}
+
+/** Not signed in: says the data is a sample, with the way in to your own. */
+function addGuestBar(store) {
+  store.auth.closeAuth = hideAuth; // the sign-in screen gets a way back
+  const bar = document.createElement("div");
+  bar.id = "li-guest";
+  bar.className = "li-guest";
+  bar.setAttribute("role", "region");
+  bar.setAttribute("aria-label", "Sample data");
+  bar.innerHTML = `<span>You're viewing sample data. Changes aren't saved.</span><button type="button">Sign in</button>`;
+  bar.querySelector("button").addEventListener("click", () => showAuth(store));
+  document.querySelector(".wrap").prepend(bar);
 }
 
 if (demo || config.supabaseUrl) boot();

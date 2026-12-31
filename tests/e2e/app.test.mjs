@@ -1719,9 +1719,16 @@ test("admins: their resume and portfolio start blank, with the owner's structure
   await page.close();
 });
 
+// Not signed in: the sample dashboard opens; its Sign in button opens the sign-in screen.
+async function openSignIn(page) {
+  await page.waitForSelector("#li-nav .li-nav-link");
+  await page.click("#li-guest button");
+  await page.waitForSelector("#li-auth .gate-card", { state: "visible" });
+}
+
 test("access requests: someone not invited asks to join from the sign-up screen", async () => {
   const page = await dbPage({ signedIn: false });
-  await page.waitForSelector("#li-auth .gate-card", { state: "visible" });
+  await openSignIn(page);
   await page.getByRole("button", { name: "Create an account" }).click();
   await page.fill('#li-auth input[name="name"]', "Sam");
   await page.selectOption('#li-auth select[name="greeting"]', { index: 1 });
@@ -1951,18 +1958,37 @@ test("project groups: each group has its own chat in the chat window", async () 
   await page.close();
 });
 
-test("with a database configured, the Supabase sign-in screen is shown (not a blank page)", async () => {
+test("not signed in: the dashboard opens with sample data and no login page; Sign in is a button", async () => {
   const page = await dbPage({ signedIn: false });
-  await page.waitForSelector("#li-auth .gate-card", { state: "visible" });
+  await page.waitForSelector("#li-nav .li-nav-link");
+  assert.equal(await page.locator("#li-auth").count(), 0, "no login page");
+  assert.ok(!(await page.locator("#gate").isVisible()), "nor the old password screen");
+  assert.match(await page.innerText("#li-guest"), /sample data/);
+  assert.ok(!(await page.locator("#logout-btn").isVisible()), "nothing to log out of");
+  await page.waitForTimeout(400);
+  assert.ok(await page.locator("#li-guest").isVisible(), "and it stays open");
+  assert.equal(await page.evaluate(async () => (await import(new URL("app/state.js", location.href).href)).state.store.mode), "demo", "changes go to memory, not the database");
+  await openSignIn(page);
   assert.ok(await page.getByRole("button", { name: "Create an account" }).isVisible(), "sign-up is offered");
   assert.ok(await page.locator('#li-auth input[type="email"]').isVisible(), "email field visible");
-  assert.ok(!(await page.locator("#gate").isVisible()), "the old password screen is not used");
+  await page.click("#li-auth [data-auth-close]");
+  assert.ok(await page.locator("#li-nav").isVisible(), "back to the dashboard");
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
+test("signed in: your own data opens directly, with no sample-data bar", async () => {
+  const page = await dbPage({ signedIn: true });
+  await page.waitForSelector("#li-nav .li-nav-link");
+  assert.equal(await page.locator("#li-guest").count(), 0);
+  assert.equal(await page.evaluate(async () => (await import(new URL("app/state.js", location.href).href)).state.store.mode), "supabase");
   assert.deepEqual(page.errors, []);
   await page.close();
 });
 
 test("sign-up asks for a name and how to be greeted, and sends both", async () => {
   const page = await dbPage({ signedIn: false });
+  await openSignIn(page);
   await page.getByRole("button", { name: "Create an account" }).click();
   await page.fill('#li-auth input[type="email"]', "cara@example.com");
   await page.fill('#li-auth input[type="password"]', "long enough password");

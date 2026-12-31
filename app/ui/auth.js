@@ -46,12 +46,14 @@ export function showAuth(store, { mode = "signin", message = "", prefill = {} } 
         ${mode !== "magic" && mode !== "update" ? `<button type="button" data-mode="magic">Email me a link</button>` : ""}
         ${mode === "signin" ? `<button type="button" data-mode="reset">Forgot password?</button>` : ""}
         ${mode === "signin" || mode === "signup" ? `<button type="button" data-mode="request">Not invited? Request access</button>` : ""}
+        ${store.auth.closeAuth && mode !== "update" ? `<button type="button" data-auth-close>Back to the dashboard</button>` : ""}
       </div>
     </form>`;
   const form = el.querySelector("form");
   const err = el.querySelector(".gate-error"), ok = el.querySelector(".li-auth-ok");
   const typed = () => ({ email: form.elements.email?.value.trim() || "", name: form.elements.name?.value.trim() || "" });
   el.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => showAuth(store, { mode: b.dataset.mode, prefill: typed() })));
+  el.querySelector("[data-auth-close]")?.addEventListener("click", () => store.auth.closeAuth());
   el.querySelector("[data-request]").addEventListener("click", () => showAuth(store, { mode: "request", prefill: typed() }));
   (prefill.email && m.request ? form.elements.note : form.querySelector("input"))?.focus();
   form.addEventListener("submit", async (e) => {

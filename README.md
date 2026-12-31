@@ -65,6 +65,7 @@ the rings show the new scores, and ticking Today's checklist completes the real 
 | Mode | When | What you get |
 | --- | --- | --- |
 | Supabase | `config.js` has a Supabase URL (the Vercel build writes it) | Sign-in, all features, data saved in the database |
+| Not signed in | The same site, before signing in | The dashboard with sample data and a **Sign in** button. No real data is loaded. |
 | Original | No `config.js` (claude.ai artifact, GitHub Pages, opening the file) | Exactly the original dashboard with its password screen |
 | Demo | Add `?demo=1` to the URL | All features with sample data held in memory. Nothing is saved. |
 | History preview | Add `?demo=history` to the URL | All features showing your tracking history from the original dashboard (Sep 20–25: activity, checklists, daily reports) and the year plan, loaded through the same "Set up my year" step the real app uses. Nothing is saved. |

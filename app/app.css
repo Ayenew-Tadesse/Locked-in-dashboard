@@ -13,6 +13,11 @@ html.app-booting body::after{content:"Loading…";position:fixed;top:50%;left:0;
 @keyframes liSpin{to{transform:rotate(360deg);}}
 @media (prefers-reduced-motion: reduce){html.app-booting body::before{animation-duration:2.4s;}}
 html.li-authing .wrap{display:none;}
+/* Not signed in: a bar over the sample dashboard with the Sign in button. */
+.li-guest{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:10px 14px;
+  background:var(--surface);border:1px solid var(--line);border-radius:10px;font-size:13.5px;color:var(--ink-2);}
+.li-guest button{flex:none;font:inherit;font-weight:600;color:var(--surface);background:var(--accent);border:none;border-radius:9px;padding:9px 16px;min-height:40px;cursor:pointer;}
+.li-guest button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 /* The original page hides every .gate unless its password screen is locked;
    the Supabase sign-in screen reuses that look, so show it explicitly. */
 html.li-authing .gate.li-auth{display:flex;}
