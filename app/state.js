@@ -267,6 +267,18 @@ export async function deleteTask(id) {
   emit();
 }
 
+/** Deletes every task of yours, with its files. Teammates' tasks stay. */
+export async function deleteAllMyTasks() {
+  const gone = state.tasks, ids = new Set(gone.map((t) => t.id));
+  const paths = (state.files || []).filter((f) => ids.has(f.task_id)).map((f) => f.path).filter(Boolean);
+  await guard(() => state.store.deleteMyTasks(paths), "Couldn't delete your tasks");
+  state.tasks = [];
+  if (state.files) state.files = state.files.filter((f) => !ids.has(f.task_id));
+  await refreshProgress().catch(() => {});
+  markDirty(gone.flatMap((t) => [t.date, t.due_date]));
+  emit();
+}
+
 export async function saveMilestone(m) {
   const saved = await guard(() => state.store.saveMilestone(m), "Couldn't save the milestone");
   await refreshProgress().catch(() => {

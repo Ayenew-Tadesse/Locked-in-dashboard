@@ -1,6 +1,6 @@
 // Settings (from the ☰ menu): the scoring formula (visible and editable), API access
 // for Claude, data import/export.
-import { state, saveScoring, reload, toast } from "../state.js";
+import { state, saveScoring, reload, toast, deleteAllMyTasks } from "../state.js";
 import { DEFAULT_SCORING, COMPONENT_LABELS, describeFormula, resolveScoring } from "../core/scoring.js";
 import { formatDay, dayOf } from "../core/dates.js";
 import { esc, openModal, confirmDialog } from "../ui/dom.js";
@@ -98,6 +98,8 @@ export function renderSettings(el) {
         ${PLAN_STATS.goals} quarterly goals, ${PLAN_STATS.milestones} milestones and ${PLAN_STATS.tickets} daily tickets from ${esc(formatDay(PLAN_STATS.first, { month: "short", day: "numeric" }))} to ${esc(formatDay(PLAN_STATS.last, { month: "short", day: "numeric" }))}.</p>
       ${state.settings.plan_loaded_at ? `<p class="li-sub">Year plan loaded on ${esc(formatDay(dayOf(state.settings.plan_loaded_at, state.timeZone)))}.
         "Add missing history" adds any of the original dashboard's days that aren't here yet (like Sep 20–21) without duplicating anything.</p>` : ""}
+      ${state.isColleague ? "" : `<div class="li-btn-row"><button type="button" class="li-btn danger-ghost" id="li-delete-tasks"${state.tasks.length ? "" : " disabled"}>Delete all tasks</button></div>
+      <p class="li-sub">${state.tasks.length ? "Permanently deletes every task of yours. Your team's tasks, milestones and goals stay." : "You have no tasks to delete."}</p>`}
     </section>`;
 
   // My year
@@ -215,15 +217,8 @@ export function renderSettings(el) {
 
   // Data
   el.querySelector("#li-import-pack").addEventListener("click", openImportDialog);
-  el.querySelector("#li-export").addEventListener("click", () => {
-    const data = { exported_at: new Date().toISOString(), profile: state.profile, settings: state.settings, tasks: state.tasks,
-      milestones: state.milestones, quarterly_goals: state.goals, daily_scores: Object.values(state.daily), weekly_scores: Object.values(state.weekly) };
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-    a.download = `locked-in-backup-${state.today}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  });
+  el.querySelector("#li-export").addEventListener("click", downloadBackup);
+  el.querySelector("#li-delete-tasks")?.addEventListener("click", askDeleteAllTasks);
   el.querySelector("#li-import-missing")?.addEventListener("click", async () => {
     const legacy = window.LockedInLegacy && window.LockedInLegacy.data();
     if (!legacy) { toast("The original dashboard data isn't available on this page.", "error"); return; }
@@ -251,6 +246,33 @@ export function renderSettings(el) {
       await reload();
       toast("Your year is set up");
     } catch (e) { toast("Setup failed: " + e.message, "error"); }
+  });
+}
+
+function downloadBackup() {
+  const data = { exported_at: new Date().toISOString(), profile: state.profile, settings: state.settings, tasks: state.tasks,
+    milestones: state.milestones, quarterly_goals: state.goals, daily_scores: Object.values(state.daily), weekly_scores: Object.values(state.weekly) };
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  a.download = `locked-in-backup-${state.today}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/** Can't be undone, so it says what goes and asks you to type DELETE. */
+function askDeleteAllTasks() {
+  const total = state.tasks.length, done = state.tasks.filter((t) => t.status === "completed").length;
+  openModal({
+    eyebrow: "This can't be undone", title: `Delete all ${total} task${total === 1 ? "" : "s"}?`, submitLabel: "Delete all tasks",
+    body: `<p class="li-sub full">${done} completed and ${total - done} not completed, with their notes, learning logs and files. Your scores, milestone progress and portfolio activity are worked out from tasks, so they drop too.</p>
+      <div class="full"><button type="button" class="li-btn" id="li-delete-backup">Download backup first</button></div>
+      <label class="li-field full">Type DELETE to confirm<input name="confirm" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>`,
+    onReady: (form) => form.querySelector("#li-delete-backup").addEventListener("click", downloadBackup),
+    async onSubmit(v) {
+      if ((v.confirm || "").trim().toUpperCase() !== "DELETE") throw new Error("Type DELETE to confirm.");
+      await deleteAllMyTasks();
+      toast(`${total} task${total === 1 ? "" : "s"} deleted`);
+    },
   });
 }
 

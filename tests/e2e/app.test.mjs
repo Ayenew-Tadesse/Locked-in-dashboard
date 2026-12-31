@@ -266,6 +266,40 @@ test("Tasks: a tab on phones and tablets; every task, no filters", async () => {
   await page.close();
 });
 
+test("settings: Delete all tasks asks you to type DELETE, then removes yours and keeps your team's", async () => {
+  const page = await open("settings");
+  const counts = () => page.evaluate(async () => { const { state } = await import(new URL("app/state.js", location.href).href);
+    return { mine: state.tasks.length, team: state.teamTasks.length, milestones: state.milestones.length }; });
+  const before = await counts();
+  assert.ok(before.mine > 0 && before.team > 0);
+  await page.click("#li-delete-tasks");
+  assert.equal(await page.innerText("#li-modal-title"), `Delete all ${before.mine} tasks?`);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.click("#li-delete-backup")]);
+  assert.equal(JSON.parse(readFileSync(await file.path(), "utf8")).tasks.length, before.mine, "the backup has every task");
+  await page.click("#li-modal button[type=submit]");
+  assert.match(await page.innerText("#li-modal .li-form-error"), /Type DELETE/);
+  assert.deepEqual(await counts(), before, "nothing deleted without the word");
+  await page.fill("#li-modal [name=confirm]", "delete");
+  await page.click("#li-modal button[type=submit]");
+  await page.waitForSelector("#li-modal", { state: "detached" });
+  assert.deepEqual(await counts(), { ...before, mine: 0 });
+  assert.ok(await page.locator("#li-delete-tasks").isDisabled());
+  // Still gone after loading everything again.
+  await page.evaluate(async () => (await import(new URL("app/state.js", location.href).href)).reload());
+  assert.deepEqual(await counts(), { ...before, mine: 0 });
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
+test("Delete all tasks: colleagues don't get the button", async () => {
+  const page = await dbPage({ signedIn: true, role: "member", assigned: true });
+  await page.waitForSelector("#li-nav .li-nav-link");
+  await page.evaluate(() => { document.querySelector("#li-modal")?.remove(); location.hash = "#/settings"; });
+  await page.waitForSelector("#li-export");
+  assert.equal(await page.locator("#li-delete-tasks").count(), 0);
+  await page.close();
+});
+
 test("settings: the scoring formula is visible and editable; API tokens are shown once", async () => {
   const page = await open("settings");
   assert.match(await page.locator(".li-formula").innerText(), /task completion ×40/);

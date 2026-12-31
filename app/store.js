@@ -257,6 +257,15 @@ export function supabaseStoreFromClient(sb) {
       return check(res);
     },
     async deleteTask(id) { check(await sb.from("tasks").delete().eq("id", id)); },
+    /** Every task of the signed-in person (never a teammate's), in one step. `paths`: their files in storage. */
+    async deleteMyTasks(paths = []) {
+      if (!userId) throw new Error("Sign in again first.");
+      check(await sb.from("tasks").delete().eq("user_id", userId));
+      for (let i = 0; i < paths.length; i += 100) {
+        const { error } = await sb.storage.from("task-files").remove(paths.slice(i, i + 100));
+        if (error) console.warn("Task files not removed:", error.message);
+      }
+    },
 
     async saveMilestone(m) {
       const row = pick(m, MILESTONE_FIELDS);
@@ -496,6 +505,12 @@ export function createMemoryStore(seed) {
     },
     async renameTeam(teamId, name) { db.team = { ...db.team, name }; return { id: teamId, name }; },
     async deleteTask(id) { db.tasks = db.tasks.filter((t) => t.id !== id); recalc(); },
+    async deleteMyTasks() {
+      const gone = new Set(db.tasks.filter((t) => !t.user_id || t.user_id === db.me).map((t) => t.id));
+      db.tasks = db.tasks.filter((t) => !gone.has(t.id));
+      db.files = (db.files || []).filter((f) => !gone.has(f.task_id));
+      recalc();
+    },
     async saveMilestone(m) { return save("milestones", MILESTONE_FIELDS, m); },
     async deleteMilestone(id) {
       db.milestones = db.milestones.filter((m) => m.id !== id);
