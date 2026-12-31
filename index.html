@@ -1770,8 +1770,11 @@
   var FALLBACK_CONTRIBUTIONS = {"2026-09-20": {"count": 1, "repos": {"Guxo Flights": 1}, "items": [{"repo": "Guxo Flights", "text": "Uploaded the first version of the flight-booking app"}]}, "2026-09-21": {"count": 1, "repos": {"Guxo": 1}, "items": [{"repo": "Guxo", "text": "Uploaded the first version of the bus-booking app"}]}, "2026-09-23": {"count": 7, "repos": {"Guxo Flights": 6, "Guxo": 1}, "items": [{"repo": "Guxo Flights", "text": "Renamed the app from Hid-Go to Guxo Flights"}, {"repo": "Guxo", "text": "Updated README links to the new Guxo Flights name"}, {"repo": "Guxo Flights", "text": "Date of birth on sign-up is now a typed mm/dd/yyyy field"}, {"repo": "Guxo Flights", "text": "Added a Continue as guest option to sign-up and log-in"}, {"repo": "Guxo Flights", "text": "Hid profile and notification buttons for guests"}, {"repo": "Guxo Flights", "text": "Guests are greeted with \"Hello there\" on one line"}, {"repo": "Guxo Flights", "text": "Guest Sign up button now opens the sign-up screen"}]}, "2026-09-24": {"count": 3, "repos": {"Guxo Flights": 3}, "items": [{"repo": "Guxo Flights", "text": "Notifications now open the page they're about, show unread/read states, and can be marked all as read"}, {"repo": "Guxo Flights", "text": "Profiles: edit personal details, save payment cards, link Guxo, and earn/spend shared Guxo Points"}, {"repo": "Guxo Flights", "text": "From Megabus review: From/To swap, flight details timeline, departure-time filter"}]}, "2026-09-25": {"count": 10, "repos": {"Guxo Flights": 10}, "items": [{"repo": "Guxo Flights", "text": "Pushed the new React Native app to github.com/Ayenew-Tadesse/guxo-flights-app"}, {"repo": "Guxo Flights", "text": "RN app: navigation and core screens (tabs, booking flow, trips, check-in)"}, {"repo": "Guxo Flights", "text": "RN app: shared Guxo design system with per-app brand theming"}, {"repo": "Guxo Flights", "text": "RN app rebuilt as a screen-by-screen port of the web prototype, including notifications, profiles and Guxo Points"}, {"repo": "Guxo Flights", "text": "Sign-up split into four steps (name, address, email or phone, password); log in with email or phone"}, {"repo": "Guxo Flights", "text": "Top-right buttons redesigned: bell with unread count, initials avatar for profile"}, {"repo": "Guxo Flights", "text": "RN app: step-by-step sign-up and the new account buttons, matching the web prototype"}, {"repo": "Guxo Flights", "text": "RN app: screens move with the keyboard; tab bar hides while typing"}, {"repo": "Guxo Flights", "text": "From/To fields open a dropdown of all destinations, filtered as you type"}, {"repo": "Guxo Flights", "text": "RN app: the same From/To airport dropdown"}]}};
   var heatData = FALLBACK_CONTRIBUTIONS;
   var heatUnit = ["commit", "commits"];
-  // Activity tracking starts here: scores and missed days count from this date.
-  var OWNER_START = "2026-09-22";
+  // Activity tracking starts here: the map's colours, missed days, the streak
+  // and the "Day x of y" counter begin on this date. Earlier days stay blank.
+  var OWNER_START = "2027-01-01";
+  // Daily reports go back further than the map.
+  var FIRST_REPORT = "2026-09-22";
   var ACTIVITY_START = OWNER_START;
   // Everyone on a team except its owner (from app/main.js): the map starts the
   // day they joined and colours each day by deadlines:
@@ -1852,8 +1855,8 @@
         var tracked = key >= firstTracked;
         var complete = tracked && dayActive(key);
         if (complete) activeDays++;
-        // Before tracking: shade by commits. Tracked: green when the checklist is complete or you committed to GitHub.
-        var level = !tracked ? heatLevel(n) : (complete ? Math.max(1, heatLevel(n)) : 0);
+        // Before tracking: blank. Tracked: green when the checklist is complete or you committed to GitHub.
+        var level = complete ? Math.max(1, heatLevel(n)) : 0;
         var missed = tracked && !complete && key < todayKey;
         cells.push('<i class="heat-cell l' + level + (missed ? ' missed' : '') + '" data-day="' + key + '"></i>');
       }
@@ -1953,6 +1956,8 @@
     // On a team (not its owner): days since joining, no countdown.
     document.getElementById("greet-journey").innerHTML = teamDays
       ? 'Day <b>' + dayNo + '</b> on the team'
+      : today < start
+      ? 'Day 1 is <b>' + MONTHS[start.getMonth()] + ' ' + start.getDate() + '</b><span class="sep" aria-hidden="true"></span><b>' + left + '</b> days to go'
       : 'Day <b>' + dayNo + '</b> of ' + totalDays + '<span class="sep" aria-hidden="true"></span><b>' + left + '</b> days to go';
 
     var key = isoDay(today);
@@ -2749,7 +2754,7 @@
     document.getElementById("report-next-block").hidden = !next.length;
     document.getElementById("report-next-list").innerHTML = next.map(function(t){ return '<li>' + esc(t) + '</li>'; }).join("");
 
-    document.getElementById("report-prev").disabled = reportDay <= ACTIVITY_START;
+    document.getElementById("report-prev").disabled = reportDay <= (teamDays ? ACTIVITY_START : FIRST_REPORT);
     document.getElementById("report-next").disabled = reportDay >= todayKey;
   }
   function stepReport(dir){

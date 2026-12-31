@@ -36,8 +36,10 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.kill(); });
 
-async function open(hash = "", viewport = { width: 1280, height: 900 }) {
+// `at`: a pretend date and time, for things that depend on the calendar.
+async function open(hash = "", viewport = { width: 1280, height: 900 }, at = null) {
   const page = await unlockedPage({ viewport });
+  if (at) await page.clock.setFixedTime(new Date(at));
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
@@ -872,8 +874,37 @@ test("my year: quarters follow the plan year everywhere (Tasks card, Quarter pag
   await page.close();
 });
 
+test("activity starts Jan 1, 2027: earlier days are blank, Day 1 is Jan 1, and older daily reports still open", async () => {
+  const look = (page) => page.evaluate(() => ({
+    journey: document.querySelector("#greet-journey").textContent,
+    streak: document.querySelector("#heat-streak .lg").textContent,
+    coloured: [...document.querySelectorAll("#heat-cells [data-day]")].filter((c) => /l[1-4]|missed/.test(c.className)).map((c) => c.dataset.day),
+  }));
+  // The day before: nothing counts yet.
+  let page = await open("", undefined, "2026-12-31T19:00:00");
+  let v = await look(page);
+  assert.match(v.journey, /^Day 1 is Jan 1\s*266 days to go$/);
+  assert.equal(v.streak, "0 active days");
+  assert.deepEqual(v.coloured, []);
+  await page.evaluate(() => document.getElementById("report-btn").click());
+  assert.ok(!(await page.evaluate(() => document.getElementById("report-prev").disabled)), "older reports are still there");
+  assert.deepEqual(page.errors, []);
+  await page.close();
+  // The first day.
+  page = await open("", undefined, "2027-01-01T12:00:00");
+  assert.match((await look(page)).journey, /^Day 1 of 266\s*265 days to go$/);
+  await page.close();
+  // Later: colours only from Jan 1.
+  page = await open("", undefined, "2027-01-15T12:00:00");
+  v = await look(page);
+  assert.match(v.journey, /^Day 15 of 266/);
+  assert.ok(v.coloured.length > 0 && v.coloured.every((d) => d >= "2027-01-01"), v.coloured.join(" "));
+  await page.close();
+});
+
 test("GitHub: days you commit turn green on the Activity map", async () => {
-  const page = await open("settings", { width: 1280, height: 900 });
+  // After Jan 1, 2027 (when tracking starts), so there are missed days on the map.
+  const page = await open("settings", { width: 1280, height: 900 }, "2027-02-10T12:00:00");
   // A day the demo marks as missed (its checklist wasn't finished).
   await page.waitForSelector("#heat-cells .heat-cell.missed", { state: "attached" });
   const yesterday = await page.evaluate(() => document.querySelector("#heat-cells .heat-cell.missed").dataset.day);
@@ -1875,7 +1906,7 @@ test("activity map on a team (not the owner): starts the day you joined; on time
     await page.close();
   }
   // The owner keeps theirs.
-  const owner = await open("", { width: 1280, height: 900 });
+  const owner = await open("", { width: 1280, height: 900 }, "2027-02-10T12:00:00");
   assert.match(await owner.textContent("#greet-journey"), /of \d+.*days to go/);
   assert.match(await owner.textContent("#heat-legend"), /Less\s*More/);
   await owner.close();
