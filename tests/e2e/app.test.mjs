@@ -1045,6 +1045,46 @@ test("portfolio page: dark for every visitor, dark text on white when printed", 
   }
 });
 
+test("portfolio background: Dark or Light in the form and on the page; the public page follows, the dashboard doesn't", async () => {
+  const DARK = "rgb(11, 21, 38)", LIGHT = "rgb(243, 246, 251)";
+  const page = await open("portfolio");
+  const bg = (p, sel) => p.evaluate((q) => getComputedStyle(document.querySelector(q)).backgroundColor, sel);
+  const dashboard = await bg(page, "body");
+  assert.equal(await bg(page, "#li-pf-preview"), DARK, "dark to start with");
+  await pfEdit(page);
+  assert.ok(await page.isChecked('#li-pf-form [name=background][value=dark]'));
+  // The form: the preview follows before saving.
+  await page.check('#li-pf-form [name=background][value=light]');
+  await page.waitForFunction((c) => getComputedStyle(document.querySelector("#li-pf-preview")).backgroundColor === c, LIGHT);
+  assert.equal(await bg(page, "body"), dashboard, "the dashboard keeps its own theme");
+  await page.click("#li-pf-form button[type=submit]");
+  await page.waitForFunction(async () => (await import(new URL("app/state.js", location.href).href)).state.settings.preferences?.portfolio?.site?.theme === "light");
+  await page.waitForSelector("#li-pf-onpage");
+  // Editing on the page: starts light, switch to dark, save.
+  await page.click("#li-pf-onpage");
+  await page.waitForSelector("#li-ce .ce-page");
+  assert.equal(await bg(page, "#li-ce .ce-body"), LIGHT);
+  await page.click('#li-ce [data-act="background"][data-path="dark"]');
+  assert.equal(await bg(page, "#li-ce .ce-body"), DARK);
+  assert.equal(await page.getAttribute('#li-ce [data-act="background"][data-path="dark"]', "aria-pressed"), "true");
+  await page.click('#li-ce [data-act="save"]');
+  await page.waitForFunction(async () => (await import(new URL("app/state.js", location.href).href)).state.settings.preferences?.portfolio?.site?.theme === "dark");
+  assert.deepEqual(page.errors, []);
+  await page.close();
+  // The public page, with each choice (none saved: dark).
+  for (const [theme, want] of [[undefined, DARK], ["dark", DARK], ["light", LIGHT]]) {
+    const pub = await browser.newPage();
+    await pub.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+    await pub.route(/\/config\.js(\?|$)/, (r) => r.fulfill({ contentType: "application/javascript", body: 'window.LOCKEDIN_CONFIG = { supabaseUrl: "https://example.supabase.co", supabaseAnonKey: "k" };' }));
+    await pub.route("https://cdn.jsdelivr.net/**", (r) => r.fulfill({ contentType: "application/javascript",
+      body: `export function createClient() { return { rpc: async () => ({ data: ${JSON.stringify({ about: { name: "Aye", links: {}, details: {} }, site: { theme, hero: { name: "Aye" } } })}, error: null }) }; }` }));
+    await pub.goto(BASE + "portfolio.html#t=lip_good");
+    await pub.waitForSelector("#pf-root .pf--site");
+    assert.equal(await bg(pub, "body"), want, `public page: ${theme}`);
+    await pub.close();
+  }
+});
+
 test("portfolio page: ?demo=1 shows a sample portfolio", async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());

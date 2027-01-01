@@ -9,6 +9,7 @@ import { buildPortfolioData } from "../core/portfolio.js";
 import { renderPortfolio } from "../portfolio/render.js";
 import { editorHtml, wireEditor } from "./portfolio-site.js";
 import { printResume } from "../portfolio/resume.js";
+import { themeOf } from "../portfolio/site.js";
 import { tryInPhone } from "../portfolio/phone.js";
 import "../portfolio/slider.js"; // screenshot sliders on case studies
 import { countStats } from "../portfolio/count.js";
@@ -114,11 +115,12 @@ export function renderPortfolioPage(el) {
     ${editing ? editorHtml() : ""}
     <section class="li-card li-pf-preview-card">
       <div class="li-card-head"><span class="card-label">${editing ? "Preview: what hiring managers see" : "What hiring managers see"}</span></div>
-      <div class="li-pf-preview" id="li-pf-preview">${renderPortfolio(previewData(), { view: previewView })}</div>
+      <div class="li-pf-preview pf-theme--${themeOf(previewData().site)}" id="li-pf-preview">${renderPortfolio(previewData(), { view: previewView })}</div>
     </section>
     </div>`;
 
   const drawPreview = () => {
+    el.querySelector("#li-pf-preview").className = `li-pf-preview pf-theme--${themeOf(previewData().site)}`;
     el.querySelector("#li-pf-preview").innerHTML = renderPortfolio(previewData(), { view: previewView });
     countStats(el.querySelector("#li-pf-preview"));
     setupRails(el.querySelector("#li-pf-preview"));

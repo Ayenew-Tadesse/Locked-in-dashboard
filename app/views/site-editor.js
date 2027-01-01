@@ -8,7 +8,7 @@
 import { state, toast } from "../state.js";
 import { esc, openModal, closeModal, confirmDialog } from "../ui/dom.js";
 import { openPageEditor, ed, add, del, paraList, imgUrl } from "./page-editor.js";
-import { CONTACT_ICONS, contactIcon, cardThumb, pictureOf, ILLUSTRATION } from "../portfolio/site.js";
+import { CONTACT_ICONS, contactIcon, cardThumb, pictureOf, themeOf, ILLUSTRATION } from "../portfolio/site.js";
 import { moveButtons } from "./portfolio-site.js";
 import { portfolioPrefs } from "../core/portfolio.js";
 
@@ -29,7 +29,7 @@ function render(m) {
   const h = m.hero;
   const webLinks = m.contact.map((c, i) => [c, i]).filter(([c]) => /^https?:\/\//i.test(c.href || ""));
   return `
-  <div class="pf-s-top"><button type="button" class="pf-btn pf-btn--outline pf-resume-btn" data-act="resume" aria-label="Resume link">Resume${m.resume ? "" : " · add a link"}</button></div>
+  <div class="pf-s-top ce-top"><span class="ce-background" role="group" aria-label="Background">Background ${BACKGROUNDS.map(([k, l]) => `<button type="button" class="ce-chiptoggle${m.theme === k ? " on" : ""}" data-act="background" data-path="${k}" aria-pressed="${m.theme === k}">${l}</button>`).join("")}</span><button type="button" class="pf-btn pf-btn--outline pf-resume-btn" data-act="resume" aria-label="Resume link">Resume${m.resume ? "" : " · add a link"}</button></div>
   <section class="pf-s-hero ce-hero">
     <div class="pf-s-hero__text">
       ${ed("hero.eyebrow", h.eyebrow, { tag: "p", cls: "pf-s-eyebrow", ph: "Greeting, e.g. Hello there, I am" })}
@@ -76,6 +76,7 @@ function render(m) {
 }
 
 /** The portfolio's home as an editable model (from what's saved, as the form starts). */
+const BACKGROUNDS = [["dark", "Dark"], ["light", "Light"]];
 const PICTURES = [["illustration", "Illustration"], ["photo", "My photo"], ["none", "No picture"]];
 
 export function siteModel(site, prefs) {
@@ -84,7 +85,7 @@ export function siteModel(site, prefs) {
   return {
     hero: { eyebrow: h.eyebrow || "", name: h.name || "", role: h.role || "", location: h.location || "", description: h.description || "",
       open: { remote: !!h.open?.remote, hybrid: !!h.open?.hybrid, relocation: !!h.open?.relocation }, roles: h.roles || "" },
-    portrait: site.portrait || "", picture: pictureOf(site), resume: site.resume || "",
+    portrait: site.portrait || "", picture: pictureOf(site), theme: themeOf(site), resume: site.resume || "",
     stats: (site.stats || []).map((x) => ({ num: x.num || "", label: x.label || "" })).slice(0, MAX_STATS),
     about: [...(site.about || [])],
     skills: (site.skills || []).map((g) => ({ title: g.title || "", items: [...(g.items || [])] })),
@@ -122,7 +123,7 @@ export function openSiteEditor(opts) {
   });
 
   const ctx = openPageEditor({
-    model, label: "Edit portfolio", title: "Your portfolio, on the page", className: "ce-site",
+    model, label: "Edit portfolio", title: "Your portfolio, on the page", className: "ce-site", theme: model.theme,
     discardText: "Discard your changes to the portfolio?",
     focus: '[data-k="hero.name"]',
     render, settings, done: opts.done, onClose: opts.onClose,
@@ -141,6 +142,7 @@ export function openSiteEditor(opts) {
         l.splice(to, 0, ...l.splice(i, 1));
       },
       picture(key) { model.picture = key; },
+      background(key, c) { model.theme = key; c.setTheme(key); },
       stat() { model.stats.push({ num: "", label: "" }); return `stats.${model.stats.length - 1}.num`; },
       group() { model.skills.push({ title: "", items: [] }); return `skills.${model.skills.length - 1}.title`; },
       contact() { model.contact.push({ label: "", value: "", href: "" }); return `contact.${model.contact.length - 1}.label`; },

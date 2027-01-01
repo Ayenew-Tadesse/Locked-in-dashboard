@@ -3,6 +3,7 @@
 // text you tap to edit (contenteditable, plain text only), + to add, ✕ to
 // remove and pictures you tap to replace. Each editor brings its model, how
 // to draw it and its own + actions; the shell keeps the model in step.
+import { themeOf } from "../portfolio/site.js";
 import { state, toast } from "../state.js";
 import { esc, confirmDialog } from "../ui/dom.js";
 
@@ -55,7 +56,7 @@ export function openPageEditor(o) {
       ${o.settings ? `<button type="button" class="li-btn ghost" data-act="settings">Settings</button>` : ""}
       <button type="button" class="li-btn primary" data-act="save">Save</button>
     </header>
-    <div class="ce-body"><div class="pf pf--site ce-page"></div></div>
+    <div class="ce-body pf-theme--${o.theme || themeOf(state.settings?.preferences?.portfolio?.site)}"><div class="pf pf--site ce-page"></div></div>
     <input type="file" accept="image/*" hidden data-file>`;
   document.body.appendChild(wrap);
   document.documentElement.classList.add("li-ce-open");
@@ -72,6 +73,7 @@ export function openPageEditor(o) {
   const ctx = {
     model, page, wrap,
     markDirty() { dirty = true; },
+    setTheme(t) { body.classList.remove("pf-theme--dark", "pf-theme--light"); body.classList.add("pf-theme--" + t); },
     isDirty: () => dirty,
     draw(focusPath) {
       const y = body.scrollTop;

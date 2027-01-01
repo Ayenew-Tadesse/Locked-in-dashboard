@@ -4,6 +4,7 @@
 import { renderPortfolio } from "./portfolio/render.js";
 import { buildPortfolioData } from "./core/portfolio.js";
 import { printResume } from "./portfolio/resume.js";
+import { themeOf } from "./portfolio/site.js";
 import { tryInPhone } from "./portfolio/phone.js";
 import "./portfolio/slider.js"; // screenshot sliders on case studies
 import { countStats } from "./portfolio/count.js";
@@ -130,6 +131,11 @@ function render(data, keepScroll = false) {
   const name = data.site?.hero?.name || data.about?.name || "Portfolio";
   const c = view && (data.site?.cases || []).find((x) => x.id === view);
   document.title = view === "resume" ? `${data.site?.cv?.name || name} · Resume` : c ? `${c.title} · ${name}` : `${name} · Portfolio`;
+  // The background chosen in the editor; remembered so the next visit starts with it.
+  const theme = themeOf(data.site);
+  document.documentElement.classList.toggle("pf-theme--light", theme === "light");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#F3F6FB" : "#0B1526");
+  try { localStorage.setItem("lockedin_pf_theme", theme); } catch { /* fine */ }
   root.innerHTML = renderPortfolio(data, { view });
   root.removeAttribute("aria-busy");
   countStats(root);

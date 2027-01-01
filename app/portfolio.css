@@ -1,5 +1,14 @@
 /* Portfolio (portfolio.html and the owner's preview). Uses the dashboard's
    colour tokens; portfolio.html defines them itself. */
+/* The background you choose in the portfolio editor, for the preview and the
+   on-page editor (the dashboard around them keeps its own theme). portfolio.html
+   is dark by itself and gets the light one on <html>. */
+.pf-theme--dark{--bg:#0B1526;--surface:#122036;--surface-2:#182A47;--ink:#F0F3FA;--ink-2:#AAB6CC;--ink-3:#8793AD;--line:#25385C;
+  --accent:#6EA3F2;--accent-soft:#1A3459;--good:#4FCE9A;--heat-0:#16243D;--heat-1:#1C4A3A;--heat-2:#23735A;--heat-3:#34A07A;--heat-4:#4FCE9A;color-scheme:dark;}
+.pf-theme--light{--bg:#F3F6FB;--surface:#FFFFFF;--surface-2:#EDF1F8;--ink:#0F1A2D;--ink-2:#41506A;--ink-3:#66748D;--line:#D4DCEA;
+  --accent:#2B67CC;--accent-soft:#DCE7FA;--good:#16875A;--heat-0:#E3E9F2;--heat-1:#BCE5D1;--heat-2:#7FCBA7;--heat-3:#3DA979;--heat-4:#16875A;color-scheme:light;}
+.pf-theme--dark, .pf-theme--light{background:var(--bg);color:var(--ink);}
+@media print{ .pf-theme--light{--bg:#fff;} }
 .pf{max-width:1200px;margin:0 auto;container:pf / inline-size;color:var(--ink);font-family:'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;line-height:1.5;}
 .pf-hero{padding:8px 0 24px;border-bottom:1px solid var(--line);}
 .pf-eyebrow{margin:0 0 6px;font-family:'IBM Plex Mono', ui-monospace, monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);}
@@ -477,6 +486,9 @@ p.ce-t, h1.ce-t, h3.ce-t, div.ce-t{display:block;}
 .ce-sec-note{margin:0;text-align:center;color:var(--ink-3);font-size:13.5px;}
 .ce-sec-note .li-btn{margin-left:6px;}
 .ce-open{gap:8px;}
+.ce-top{align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.ce-background{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);}
+#li-ce.ce-preview .ce-background{visibility:hidden;}
 .ce-chiptoggle{min-height:30px;padding:4px 12px;border-radius:999px;border:1px dashed var(--line);background:transparent;color:var(--ink-3);font:inherit;font-size:13px;cursor:pointer;}
 .ce-chiptoggle.on{border-style:solid;border-color:var(--good);color:var(--ink);}
 .ce-chiptoggle.on::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);margin-right:6px;vertical-align:1px;}

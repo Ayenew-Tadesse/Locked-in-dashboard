@@ -10,7 +10,7 @@ import { categoriesOf } from "../core/tasks.js";
 import { PORTFOLIO_SECTIONS, portfolioPrefs } from "../core/portfolio.js";
 import { portfolioGithub } from "../github.js";
 import { openCaseEditor, META, deviceField } from "./case-editor.js";
-import { deviceOf, pictureOf } from "../portfolio/site.js";
+import { deviceOf, pictureOf, themeOf } from "../portfolio/site.js";
 import { projectOrderFromCases } from "../core/project-links.js";
 import { openSiteEditor } from "./site-editor.js";
 
@@ -67,6 +67,7 @@ export async function savePortfolioPage(m) {
   site.resume = t(m.resume);
   site.portrait = imgUrl(m.portrait);
   site.picture = m.picture;
+  site.theme = m.theme;
   site.stats = m.stats.map((x) => ({ num: t(x.num), label: t(x.label) })).filter((x) => x.num || x.label).slice(0, 4);
   site.about = m.about.map((x) => String(x).replace(/\s+/g, " ").trim()).filter(Boolean);
   site.skills = m.skills.map((g) => ({ title: t(g.title), items: g.items.map(t).filter(Boolean) })).filter((g) => g.title || g.items.length);
@@ -138,6 +139,8 @@ export function editorHtml() {
       <div class="li-card-head"><span class="card-label">Edit portfolio</span><button type="button" class="li-btn primary small" id="li-pf-onpage">Edit on page</button></div>
       <p class="li-sub">A private page for hiring managers, laid out like your portfolio website and kept live from this dashboard. Only people with one of your links can open it; it shows only <b>your</b> work.</p>
       <form class="li-pf-form li-pf-editor-form" id="li-pf-form" autocomplete="off">
+      <fieldset class="li-pf-background"><legend>Background</legend><div class="li-pf-checks">
+        ${[["dark", "Dark"], ["light", "Light"]].map(([v, l]) => `<label class="li-check-row"><input type="radio" name="background" value="${v}"${themeOf(s) === v ? " checked" : ""}> ${l}</label>`).join("")}</div></fieldset>
       ${section("intro", "Introduction", `
         <label class="li-field">Greeting line<input name="eyebrow" maxlength="80" value="${esc(h.eyebrow || "")}" placeholder="Hello there, I am"></label>
         <label class="li-field">Name<input name="name" maxlength="80" value="${esc(h.name || "")}"></label>
@@ -304,6 +307,7 @@ export function wireEditor(el, hooks) {
     site.resume = f.resume.value.trim();
     site.portrait = portrait;
     site.picture = f.picture.value;
+    site.theme = f.background.value === "light" ? "light" : "dark";
     site.stats = [0, 1, 2, 3].map((i) => ({ num: f["stat_num_" + i].value.trim(), label: f["stat_label_" + i].value.trim() })).filter((x) => x.num || x.label);
     site.about = String(f.about.value).split(/\n\s*\n/).map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean);
     site.skills = rows("#li-pf-skill-groups", ["title", "items"]).map((g) => ({ title: g.title, items: lines(g.items) })).filter((g) => g.title || g.items.length);

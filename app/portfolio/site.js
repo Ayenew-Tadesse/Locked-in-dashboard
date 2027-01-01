@@ -180,6 +180,8 @@ const BARS = `<div class="pf-bars" aria-hidden="true"></div>`;
 /** The sections that have content, with the strip before each one. */
 const withBars = (sections) => sections.filter(Boolean).map((x) => BARS + x).join("");
 
+/** The portfolio's background: "dark" (the default) or "light". */
+export const themeOf = (s) => (s?.theme === "light" ? "light" : "dark");
 /** What shows next to your introduction: "illustration" (the default), "photo" or "none". */
 export const pictureOf = (s) => (["illustration", "photo", "none"].includes(s?.picture) ? s.picture : "illustration");
 
