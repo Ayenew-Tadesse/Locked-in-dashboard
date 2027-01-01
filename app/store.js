@@ -30,9 +30,17 @@ function newTokenString(prefix = "lki_") {
 // Supabase
 // ---------------------------------------------------------------------------
 
+/** Sign-ins saved on this device by earlier versions, which kept you signed in. */
+function forgetSavedSignIns() {
+  try { Object.keys(localStorage).filter((k) => /^sb-.+-auth-token/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch { /* storage is blocked */ }
+}
+
 export async function createSupabaseStore({ supabaseUrl, supabaseAnonKey }) {
   const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/+esm");
-  const sb = createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  // Ask for the login each time the dashboard is opened: the sign-in is kept for
+  // this tab only (a refresh keeps it; closing the tab ends it).
+  forgetSavedSignIns();
+  const sb = createClient(supabaseUrl, supabaseAnonKey, { auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   return supabaseStoreFromClient(sb);
 }
 

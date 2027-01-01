@@ -2045,6 +2045,33 @@ test("sign-up asks for a name and how to be greeted, and sends both", async () =
   await page.close();
 });
 
+test("login each time the dashboard is opened: a refresh keeps you in, a new tab asks again", async () => {
+  const context = await browser.newContext();
+  await context.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  await context.route("https://api.github.com/**", (r) => r.fulfill({ json: [] }));
+  await context.route(/\/config\.js(\?|$)/, (r) => r.fulfill({ contentType: "application/javascript",
+    body: 'window.LOCKEDIN_CONFIG = { supabaseUrl: "https://example.supabase.co", supabaseAnonKey: "sb_publishable_test" };' }));
+  // Like supabase-js: the session is read from the storage the app passes in.
+  const lib = fakeSupabase({ signedIn: false })
+    .replace("export function createClient() {", 'export function createClient(_u, _k, o) {\n  const KEY = "sb-example-auth-token", saved = () => JSON.parse((o.auth.storage || localStorage).getItem(KEY));')
+    .replace("data: { session: null }", "data: { session: saved() }");
+  assert.match(lib, /session: saved\(\)/);
+  await context.route("https://cdn.jsdelivr.net/**", (r) => r.fulfill({ contentType: "application/javascript", body: lib }));
+  const session = JSON.stringify({ user: { id: "u1" } });
+  const page = await context.newPage();
+  await page.goto(BASE);
+  await page.waitForSelector("#li-auth .gate-card", { state: "visible" });
+  await page.evaluate((s) => { sessionStorage.setItem("sb-example-auth-token", s); localStorage.setItem("sb-example-auth-token", s); }, session);
+  await page.reload();
+  await page.waitForSelector("#li-nav .li-nav-link");
+  assert.equal(await page.locator("#li-auth").count(), 0, "a refresh keeps you signed in");
+  assert.equal(await page.evaluate(() => localStorage.getItem("sb-example-auth-token")), null, "the old saved sign-in is gone");
+  const again = await context.newPage();
+  await again.goto(BASE);
+  await again.waitForSelector("#li-auth .gate-card", { state: "visible" });
+  await context.close();
+});
+
 test("signed in without a greeting: asked once, then greeted by title and name", async () => {
   const page = await dbPage({ signedIn: true });
   await page.waitForSelector("#li-modal", { state: "visible" });
