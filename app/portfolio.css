@@ -119,7 +119,8 @@
 .pf-resume-btn svg{width:16px;height:16px;flex:none;}
 .pf-resume-btn{transition:background-color .15s, color .15s;}
 .pf-resume-btn:hover, .pf-resume-btn:focus-visible, .pf-resume-btn:active{background:var(--accent);color:var(--surface);}
-.pf-s-hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:center;padding:12px 0 28px;}
+/* The picture sits right beside the text (not at the far edge of the page). */
+.pf-s-hero{display:grid;grid-template-columns:minmax(0,480px) minmax(0,calc(45% - 24px));gap:24px;align-items:center;padding:12px 0 28px;}
 .pf-s-eyebrow{margin:0 0 6px;font-size:16px;color:var(--ink-2);}
 .pf-s-hero h1{margin:0;font-family:'Big Shoulders Display', 'IBM Plex Sans', sans-serif;font-weight:800;font-size:clamp(38px, 7vw, 64px);line-height:1.02;}
 .pf-s-role{margin:10px 0 0;font-size:18px;color:var(--ink-2);}
@@ -129,11 +130,14 @@
 .pf-socials{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;}
 .pf-social{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;border:1px solid var(--line);color:var(--ink-2);text-decoration:none;}
 /* The photo with the social icons under its right corner, 8px apart. */
-.pf-s-figure{justify-self:end;width:100%;max-width:460px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
+.pf-s-figure{justify-self:start;width:100%;max-width:460px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
 .pf-s-figure .pf-socials{margin:0;justify-content:flex-end;}
 .pf-social:hover{border-color:var(--accent);color:var(--accent);}
-.pf-s-portrait{display:block;width:100%;height:auto;max-width:460px;max-height:520px;justify-self:end;object-fit:contain;background:none;}
-@container pf (max-width:720px){ .pf-s-hero{grid-template-columns:1fr;gap:20px;} .pf-s-portrait{justify-self:center;max-width:100%;max-height:420px;order:-1;} .pf-s-figure{justify-self:center;max-width:100%;order:-1;} }
+.pf-s-portrait{display:block;width:100%;height:auto;max-width:460px;max-height:520px;object-fit:contain;object-position:left center;background:none;}
+/* A photo's box is exactly the photo, so the icons under it line up with its edge. */
+.pf-s-figure:has(> img){width:fit-content;}
+img.pf-s-portrait{width:auto;max-width:min(100%, 460px);}
+@container pf (max-width:720px){ .pf-s-hero{grid-template-columns:1fr;gap:20px;} .pf-s-portrait{object-position:center;max-width:100%;max-height:420px;order:-1;} .pf-s-figure{justify-self:center;max-width:100%;order:-1;} }
 /* The illustration beside the introduction (site.js ILLUSTRATION), in the page's colours. */
 .pf-ill{--pf-ill-navy:#03045E;aspect-ratio:480/440;overflow:visible;}
 @supports (color: light-dark(#000, #fff)){ .pf-ill{--pf-ill-navy:light-dark(#03045E, #3B5FA0);} }

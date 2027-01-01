@@ -1085,6 +1085,38 @@ test("portfolio background: Dark or Light in the form and on the page; the publi
   }
 });
 
+test("your photo: empty edges are cut off and it's made smaller on upload; it sits right beside the introduction", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  await page.goto(BASE + "portfolio.html?demo=1");
+  await page.waitForSelector("#pf-root .pf");
+  const r = await page.evaluate(async () => {
+    const at = (p) => import(new URL(p, location.href).href);
+    const { preparePhoto } = await at("app/views/photo.js"), { renderPortfolio } = await at("app/portfolio/render.js");
+    // 1800 x 2000, see-through but for a box that starts a third of the way in.
+    const c = Object.assign(document.createElement("canvas"), { width: 1800, height: 2000 }), x = c.getContext("2d");
+    x.fillStyle = "#876"; x.fillRect(600, 100, 1200, 1900);
+    const png = await new Promise((d) => c.toBlob(d, "image/png"));
+    const out = await preparePhoto(new File([png], "Me.png", { type: "image/png" }));
+    const size = async (f) => { const b = await createImageBitmap(f); return [b.width, b.height]; };
+    const other = new File(["x"], "a.svg", { type: "image/svg+xml" }), broken = new File(["x"], "b.png", { type: "image/png" });
+    const url = await new Promise((d) => { const q = new FileReader(); q.onload = () => d(q.result); q.readAsDataURL(out); });
+    document.getElementById("pf-root").innerHTML = renderPortfolio({ about: { name: "Aye", links: {}, details: {} }, site: { picture: "photo", portrait: url,
+      hero: { name: "Aye", description: "A designer focused on simple, user-centered digital experiences through research, wireframing and prototyping." },
+      social: { github: "https://github.com/x" }, contact: [{ label: "GitHub", value: "x", href: "https://github.com/x" }] } }, {});
+    await document.querySelector("img.pf-s-portrait").decode();
+    const box = (q) => document.querySelector(q).getBoundingClientRect();
+    return { name: out.name, size: await size(out), same: [await preparePhoto(other) === other, await preparePhoto(broken) === broken],
+      gap: box("img.pf-s-portrait").left - box(".pf-s-hero__text").right, icons: box("img.pf-s-portrait").right - box(".pf-s-figure .pf-socials").right };
+  });
+  assert.match(r.name, /^Me\.webp$/);
+  assert.ok(Math.abs(r.size[0] - 840) <= 2 && Math.abs(r.size[1] - 1330) <= 2, `trimmed and scaled: ${r.size}`);
+  assert.deepEqual(r.same, [true, true], "other files are left alone");
+  assert.equal(Math.round(r.gap), 24, "24px from the text");
+  assert.ok(Math.abs(r.icons) < 1, "the icons line up with the photo");
+  await page.close();
+});
+
 test("portfolio page: ?demo=1 shows a sample portfolio", async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());

@@ -10,6 +10,7 @@ import { categoriesOf } from "../core/tasks.js";
 import { PORTFOLIO_SECTIONS, portfolioPrefs } from "../core/portfolio.js";
 import { portfolioGithub } from "../github.js";
 import { openCaseEditor, META, deviceField } from "./case-editor.js";
+import { preparePhoto } from "./photo.js";
 import { deviceOf, pictureOf, themeOf } from "../portfolio/site.js";
 import { projectOrderFromCases } from "../core/project-links.js";
 import { openSiteEditor } from "./site-editor.js";
@@ -273,7 +274,8 @@ export function wireEditor(el, hooks) {
     const file = e.target.files[0];
     if (!file) return;
     try {
-      portrait = await upload(file, file.name);
+      const photo = await preparePhoto(file);
+      portrait = await upload(photo, photo.name);
       el.querySelector("#li-pf-portrait figure")?.remove();
       el.querySelector("#li-pf-portrait").insertAdjacentHTML("afterbegin", `<figure><img src="${esc(portrait)}" alt="Portrait"><button type="button" class="li-icon-btn" data-remove-portrait aria-label="Remove photo">&#10005;</button></figure>`);
       setDirty(true); live();

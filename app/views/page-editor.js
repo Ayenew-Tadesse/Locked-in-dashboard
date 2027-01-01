@@ -4,6 +4,7 @@
 // remove and pictures you tap to replace. Each editor brings its model, how
 // to draw it and its own + actions; the shell keeps the model in step.
 import { themeOf } from "../portfolio/site.js";
+import { preparePhoto } from "./photo.js";
 import { state, toast } from "../state.js";
 import { esc, confirmDialog } from "../ui/dom.js";
 
@@ -136,7 +137,10 @@ export function openPageEditor(o) {
     pickFor = null;
     try {
       const urls = [];
-      for (const f of files) urls.push(await state.store.uploadPortfolioImage(f, f.name));
+      for (const picked of files) {
+        const f = !target.list && target.path === "portrait" ? await preparePhoto(picked) : picked;
+        urls.push(await state.store.uploadPortfolioImage(f, f.name));
+      }
       if (target.list) getAt(model, target.path).push(...urls.map((src) => target.wrap(src)));
       else setAt(model, target.path, urls[0]);
       dirty = true;
