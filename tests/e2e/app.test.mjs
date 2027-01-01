@@ -1031,6 +1031,20 @@ test("portfolio page (hiring managers): opens from a link, refuses bad links, fi
   await page.close();
 });
 
+test("portfolio page: dark for every visitor, dark text on white when printed", async () => {
+  for (const colorScheme of ["light", "dark"]) {
+    const page = await browser.newPage({ colorScheme });
+    await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+    await page.goto(BASE + "portfolio.html?demo=1");
+    await page.waitForSelector("#pf-root .pf");
+    const look = () => page.evaluate(() => { const c = getComputedStyle(document.body); return [c.backgroundColor, c.color]; });
+    assert.deepEqual(await look(), ["rgb(11, 21, 38)", "rgb(240, 243, 250)"], colorScheme);
+    await page.emulateMedia({ media: "print" });
+    assert.deepEqual(await look(), ["rgb(255, 255, 255)", "rgb(15, 26, 45)"], "printed");
+    await page.close();
+  }
+});
+
 test("portfolio page: ?demo=1 shows a sample portfolio", async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());

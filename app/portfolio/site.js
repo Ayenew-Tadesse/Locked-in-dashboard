@@ -344,7 +344,7 @@ function casePage(data, c) {
     ${block("UI style guide", c.style && (c.style.colors?.length || c.style.font) ? `${intro(c.style.intro)}
       ${c.style.colors?.length ? `<h3 class="pf-h3">Color palette</h3><div class="pf-swatches">${c.style.colors.map((x) => `<div><i style="background:${/^#[0-9a-f]{3,8}$/i.test(x.hex) ? x.hex : "transparent"}"></i><b>${esc(x.name)}</b><span>${esc(x.hex)}</span></div>`).join("")}</div>` : ""}
       ${c.style.font ? `<h3 class="pf-h3">Typography</h3><div class="pf-type"><b>${esc(c.style.sampleHead || c.style.font)}</b>${c.style.sampleBody ? `<p>${esc(c.style.sampleBody)}</p>` : ""}<span>${esc(c.style.font)}</span></div>` : ""}
-      ${/^#[0-9a-f]{3,8}$/i.test(c.style.button || "") ? `<h3 class="pf-h3">Buttons</h3><div class="pf-s-actions"><span class="pf-btn pf-btn--solid" style="background:${c.style.button};border-color:${c.style.button}">Primary action</span><span class="pf-btn pf-btn--outline">Secondary action</span></div>` : ""}` : "")}
+      ${/^#[0-9a-f]{3,8}$/i.test(c.style.button || "") ? `<h3 class="pf-h3">Buttons</h3><div class="pf-s-actions"><span class="pf-btn pf-btn--solid" style="background:${c.style.button};border-color:${c.style.button};color:#fff">Primary action</span><span class="pf-btn pf-btn--outline">Secondary action</span></div>` : ""}` : "")}
     ${block("Outcome", paras(c.outcome))}
     ${(c.extra || []).map((x) => block(x.title, paras(x.text))).join("")}
     <nav class="pf-case-nav">
